@@ -7278,7 +7278,9 @@ def _rvc_loss_summary(name: str, window: int = 60) -> dict:
     # 记录点不够时把窗口收窄，别让 head 和 tail 取到同一段：LA 那次只有 51 个点、窗口 60，
     # 卡片上写着"loss_gen 4.007→4.007"——那是同一个中位数被印了两遍，不构成任何趋势。
     w = max(3, min(window, len(body) // 2)) if len(body) > 1 else window
-    same_window = len(body) <= 2 * w
+    # 严格小于：恰好 2w 个点时首尾两段刚好不重叠（body[:w] 与 body[-w:] 是相邻两段），
+    # 那是有趋势可看的；写成 <= 会把周杰伦这次 69 个点误判成"首尾同一段"。
+    same_window = len(body) < 2 * w
     return {"points": len(rows),
             "head": med(body[:w]),
             "tail": med(body[-w:]),
@@ -7655,8 +7657,20 @@ def _rvc_save_every(epochs: int) -> int:
     现在每档都是独立文件（G_{step}.pth，不再是就地覆写的那一份），代价是真的磁盘：
     一对约 1.2GB，60 轮存 6 档峰值约 7.8GB，导出成品后剪到 3 档。本机 E: 实测剩 382GB。
     好处正是这多出来的几档——练过头的毛病要到中途那几档才听得出来。
-    """
-    return int(max(5, min(10, (epochs // 10) or 5)))
+
+    两条硬约束是 2026-10-27 试点当场撞出来的：train.py 只按 `epoch % 存盘间隔 == 0` 落档
+    （train.py:591），所以 ① 轮数少于间隔时一个档都不会有，任务最后以"训练完成但未找到任何
+    检查点"报错（试点 epochs=2 存盘间隔 5 就是这样死的）；② 轮数不被间隔整除时最后一轮不落档，
+    例如 36 轮只存到第 35 轮，导出的"最终档"其实不是最后一轮。现在优先取能整除的间隔。"""
+    base = int(max(5, min(10, (epochs // 10) or 5)))
+    if epochs <= 10:
+        # 短跑：挑一个"至少存两次（中段 + 最后一轮）"的最大间隔，别每轮都存、也别只存一次
+        divis = [d for d in range(1, epochs + 1) if epochs % d == 0 and epochs // d >= 2]
+        return max(divis) if divis else max(1, epochs)
+    for d in (base, 6, 8, 9, 5, 7, 10):
+        if 5 <= d <= 10 and epochs % d == 0:
+            return d
+    return base
 
 
 def _rvc_keep_awake(on: bool) -> None:
@@ -8196,8 +8210,14 @@ def _rvc_latest_export(name: str) -> Path | None:
 _RVC_CLEAN_TIERS = {
     "light": ("UVR-DeReverb-aufr33-jarredou_4band_v4_ms_fullband", "UVR-DeNoise-Lite"),
     "medium": ("dereverb_bs_roformer_anvuew_sdr_22.5050", "UVR-DeNoise"),
+    # 2026-10-27 实测加的档：分离出来的人声主要脏在"分离残留"（宽带噪声），不在混响。
+    # 逐段量过：HP5 去和声 −0.005、roformer 去混响 −0.0004（还慢 1.6× 实时），
+    # 唯一真正有效的是完整版 UVR-DeNoise：平坦度 0.518→0.472、音头 1.40→1.52；
+    # 全量 21 首中位平坦度 0.538→0.478。用这份数据重训，同歌输出从 1.24× 降到 1.10×。
+    # 所以这个档只跑降噪、不跑去混响（de_model 为 None）。
+    "denoise": (None, "UVR-DeNoise"),
 }
-_RVC_CLEAN_CN = {"light": "轻", "medium": "中"}
+_RVC_CLEAN_CN = {"light": "轻", "medium": "中", "denoise": "强降噪"}
 # 每家的"干净人声"输出声部叫法不一，全部实名取自权重配套 yaml（本机实测核对）：
 #   UVR-DeReverb 4band VR → instruments ['Dry','Reverb']
 #   dereverb_bs_roformer  → ['noreverb','reverb']
@@ -8330,7 +8350,7 @@ def _rvc_clean_dataset(train_dir: Path, out_dir: Path, tier: str,
     if resume and all((out_dir / f"{p.stem}.wav").is_file() for p in files) \
             and not any(_rvc_clean_pick_silent(out_dir / f"{p.stem}.wav") for p in files):
         return {"tier": tier, "label": _RVC_CLEAN_CN[tier],
-                "dereverb": de_model, "denoise": dn_model,
+                "dereverb": de_model or "（跳过）", "denoise": dn_model,
                 "files": len(files), "fully_cleaned": len(files),
                 "carried": 0, "sec": 0.0, "skipped": True,
                 "before": str(train_dir), "after": str(out_dir)}
@@ -8344,6 +8364,9 @@ def _rvc_clean_dataset(train_dir: Path, out_dir: Path, tier: str,
     err_note = ""
     for model, label, cn_label in ((de_model, "dereverb", "去混响"),
                                    (dn_model, "denoise", "降噪")):
+        if model is None:
+            # 只有降噪档（denoise）没有去混响：实测分离残留是宽带噪声，去混响既没用又慢
+            continue
         in_dir = train_dir if label == "dereverb" else (tmp / f"{label}_in")
         if label != "dereverb":
             in_dir.mkdir(parents=True, exist_ok=True)
@@ -8417,7 +8440,7 @@ def _rvc_clean_dataset(train_dir: Path, out_dir: Path, tier: str,
                         "已中止训练；素材已留档，可换净化档位或关闭净化重提交")
                 min_peak = peak if min_peak is None else min(min_peak, peak)
     shutil.rmtree(tmp, ignore_errors=True)
-    return {"tier": tier, "label": cn, "dereverb": de_model, "denoise": dn_model,
+    return {"tier": tier, "label": cn, "dereverb": de_model or "（跳过）", "denoise": dn_model,
             "files": len(files), "fully_cleaned": real, "carried": carry,
             "min_peak": None if min_peak is None else round(min_peak, 4),
             "note": err_note[:400] or None,
@@ -9138,14 +9161,20 @@ async def rvc_train(
         raise HTTPException(status_code=400,
                             detail="训练轮数须在 1-1200 之间（30 试听 / 100 常用 / 200 精训；"
                                    "6GB 显存的卡上 1200 轮约一整天）")
-    if clean_tier not in ("off", "light", "medium"):
+    if clean_tier not in ("off", "light", "medium", "denoise"):
         raise HTTPException(status_code=400,
-                            detail="净化档位须是 off/light/medium（轻=去混响+轻降噪；中=更重的净化模型）")
+                            detail="净化档位须是 off/light/medium/denoise"
+                                   "（轻=去混响+轻降噪；中=更重的净化模型；"
+                                   "强降噪=只做完整版 UVR-DeNoise，适合分离出来的素材）")
+    # 只按"完整同名"判重。以前用 glob(f"{name}*.pth") 连带前缀一起拦，于是"王菲V6"在的时候
+    # 想新建"王菲"会被 409 挡住——2026-10-27 新建"周杰伦"时撞上自己的试点"周杰伦_试点"，
+    # 上传 600MB 才吃到这个 409。前缀匹配是用来防索引串台的（按名字精确挂），不是禁建音色。
     name_taken = await run_in_threadpool(
-        lambda: RVC_MODELS_DIR.joinpath(f"{name}.pth").is_file()
-        or any(RVC_MODELS_DIR.glob(f"{name}*.pth")))
+        lambda: RVC_MODELS_DIR.joinpath(f"{name}.pth").is_file())
     if name_taken:
         raise HTTPException(status_code=409, detail=f"音色名已存在：{name}")
+    near_names = await run_in_threadpool(
+        lambda: sorted(p.stem for p in RVC_MODELS_DIR.glob(f"{name}*.pth") if p.stem != name))
     # 在训互斥：已有制作任务排队/运行中时拒绝，防双进程 CUDA OOM 与 logs/<name> 互写
     if _RVC_TRAIN_WORKER is not None and _RVC_TRAIN_WORKER.is_alive():
         with RVC_TRAIN_LOCK:
@@ -9245,7 +9274,7 @@ async def rvc_train(
                                                False, clean_tier),
                                          daemon=True)
     _RVC_TRAIN_WORKER.start()
-    return {"ok": True, "id": rid, "name": name, "job": job}
+    return {"ok": True, "id": rid, "name": name, "job": job, "near_names": near_names}
 
 
 @router.get("/rvc/train/status/{rid}")

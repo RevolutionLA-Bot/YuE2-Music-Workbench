@@ -415,15 +415,21 @@ class TestSecondBatchGuards(GuardBase):
     """v1.6.0 四项：存盘间隔、半截检查点、防睡眠、驱动事件与 GPU 采样取证。"""
 
     def test_save_every_caps_loss_at_ten_epochs(self):
-        """中断最多丢 10 轮：旧口径 epochs//4（100 轮=25）丢了 3.5 轮才存一次。"""
+        """中断最多丢 10 轮：旧口径 epochs//4（100 轮=25）丢了 3.5 轮才存一次。
+
+        2026-10-27 起多一条：间隔必须能整除轮数。train.py 只在 `epoch % 间隔 == 0` 落档
+        （train.py:591），12 轮配 5 只存到第 10 轮、最后一轮没有档；6 轮配 5 更是一个档都不存
+        （试点 epochs=2 就死在这上面）。短跑改成"至少存两次"的最大间隔。
+        """
         self.assertEqual(app._rvc_save_every(100), 10)
         self.assertEqual(app._rvc_save_every(200), 10)
         self.assertEqual(app._rvc_save_every(1200), 10)
         self.assertEqual(app._rvc_save_every(40), 5)
-        self.assertEqual(app._rvc_save_every(12), 5)
-        self.assertEqual(app._rvc_save_every(6), 5)     # 小任务别每轮都存
+        self.assertEqual(app._rvc_save_every(12), 6)     # 12%5≠0，最后一轮会漏；6 整除
+        self.assertEqual(app._rvc_save_every(6), 3)      # 小任务存中段+末轮两次，不每轮都存
         for e in (1, 2, 3, 4):
             self.assertGreaterEqual(app._rvc_save_every(e), 1)
+            self.assertLessEqual(app._rvc_save_every(e), e, "短跑的间隔不能超过轮数")
         self.assertLessEqual(app._rvc_save_every(1200), 10)
 
     def test_broken_checkpoint_is_detected_without_torch(self):

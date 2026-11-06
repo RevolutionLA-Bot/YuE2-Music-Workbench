@@ -2253,6 +2253,79 @@ class TestRvcTrainBudget(Sandbox):
         self.assertIsNone(app._rvc_train_pace())
 
 
+class TestRvcSaveCadence(Sandbox):
+    """存盘间隔必须让最后一轮也落档——train.py 只在 `epoch % 间隔 == 0` 时存（train.py:591）。
+
+    2026-10-27 试点（epochs=2）当场踩到两头：间隔固定 5 → 一个档都没存 → 任务以
+    "训练完成但未找到任何检查点"报错；而 36 轮只存到 35 轮时，导出的"最终档"其实不是最后一轮。
+    """
+
+    def test_interval_divides_the_epoch_budget(self):
+        for ep in (12, 18, 20, 24, 30, 36, 45, 60, 100):
+            se = app._rvc_save_every(ep)
+            self.assertEqual(ep % se, 0, f"{ep} 轮 / 间隔 {se} 除不尽，最后一轮不会落档")
+            self.assertTrue(5 <= se <= 10, f"{se} 超出 5~10 轮的封顶（一次中断最多丢这么多）")
+
+    def test_tiny_run_still_saves_something(self):
+        for ep in (1, 2, 3, 4):
+            self.assertLessEqual(app._rvc_save_every(ep), ep,
+                                 f"{ep} 轮的短跑必须至少存一次，否则导出阶段必然报错")
+        self.assertEqual(app._rvc_save_every(36), 6)
+        self.assertEqual(app._rvc_save_every(60), 6)
+
+
+class TestRvcNameCheck(Sandbox):
+    """新建音色名的判重只认"完整同名"。
+
+    2026-10-27 建「周杰伦」时被自己的试点「周杰伦_试点」用 glob 前缀挡住，上传 600MB 才吃到 409；
+    同样的规则会让「王菲V6」在的时候永远建不出「王菲」。前缀匹配是防索引串台用的，不是禁建音色。
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self._saved_nc = (app.RVC_MODELS_DIR, app._rvc_train_worker)
+        app.RVC_MODELS_DIR = self.tmp / "weights"
+        app.RVC_MODELS_DIR.mkdir(parents=True)
+        app._rvc_train_worker = lambda *a, **k: None
+        self.client = TestClient(app.app, base_url=LOCAL_BASE)
+        # 提交端点会先量素材时长（"样本太少（建议 3-10 分钟）"），所以得给一段够长的 wav，
+        # 否则测不到名字判重这一段。
+        import soundfile as sf
+        self._wav = self.tmp / "take.wav"
+        rng = np.random.default_rng(1)
+        sf.write(str(self._wav), (rng.standard_normal(40000 * 130) * 0.05).astype("float32"),
+                 40000, subtype="PCM_16")
+        self._bytes = self._wav.read_bytes()
+
+    def tearDown(self) -> None:
+        # 这个用例真的走了提交端点：它会把任务登记进内存、并把 _RVC_TRAIN_WORKER 换成
+        # 一个已经结束的线程。不清理的话，后面的"启动自恢复/续跑"用例会看到一个
+        # pending 任务却被判成"已有任务在跑"，整套测试里表现为跨用例污染。
+        app.RVC_TRAIN_JOBS.clear()
+        app._RVC_TRAIN_WORKER = None
+        app._RVC_TRAIN_PAUSE_REQ = False
+        app.RVC_MODELS_DIR, app._rvc_train_worker = self._saved_nc
+        super().tearDown()
+
+    def _post(self, name: str):
+        return self.client.post(
+            "/api/rvc/train",
+            data={"name": name, "epochs": "6", "separate_vocal": "off", "clean_tier": "off"},
+            files=[("files", ("take.wav", self._bytes, "audio/wav"))])
+
+    def test_prefix_name_does_not_block_a_new_voice(self):
+        (app.RVC_MODELS_DIR / "周杰伦_试点.pth").write_bytes(b"x")
+        r = self._post("周杰伦")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json().get("near_names"), ["周杰伦_试点"],
+                         "近似名只提示，不拦")
+
+    def test_exact_name_is_still_blocked(self):
+        (app.RVC_MODELS_DIR / "周杰伦.pth").write_bytes(b"x")
+        self.assertEqual(self._post("周杰伦").status_code, 409,
+                         "真同名必须挡住——重训会覆盖成品")
+
+
 class TestRvcCheckpoints(Sandbox):
     """P1-3/P1-4：检查点保留策略、逐点试听缓存、选点定稿、训练后自动自检。"""
 
@@ -3681,7 +3754,8 @@ class TestTrainClean(Sandbox):
         cat = json.loads((app.RVC_DIR / "tools" / "pymss" / "resources"
                           / "model_catalog.json").read_text(encoding="utf-8"))
         for tier, models in app._RVC_CLEAN_TIERS.items():
-            for m in models:
+            # denoise 档故意不跑去混响（de_model=None）：实测去混响对分离残留无效还慢
+            for m in (m for m in models if m is not None):
                 hit = next((e for e in cat["models"]
                             if m == e["name"] or m in (e.get("aliases") or [])), None)
                 self.assertIsNotNone(hit, f"{tier} 档模型 {m} 不在 PyMSS 目录里")
@@ -3990,3 +4064,48 @@ class TestReviewRoundD08c513Depth(Sandbox):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestRvcDenoiseTier(Sandbox):
+    """2026-10-27 实测：分离出来的人声主要脏在"分离残留"（宽带噪声），不在混响。
+
+    逐段量过：HP5 去和声 −0.005、roformer 去混响 −0.0004（还慢 1.6× 实时），
+    唯一有效的是完整版 UVR-DeNoise（平坦度 0.518→0.472、音头 1.40→1.52）。
+    所以加一个"只降噪、不跑去混响"的档，并用它重训出了更干净的音色（1.24×→1.10×）。
+    """
+
+    def test_denoise_tier_has_no_dereverb_stage(self):
+        self.assertIn("denoise", app._RVC_CLEAN_TIERS)
+        self.assertIsNone(app._RVC_CLEAN_TIERS["denoise"][0], "这个档不该跑去混响")
+        self.assertEqual(app._RVC_CLEAN_TIERS["denoise"][1], "UVR-DeNoise")
+
+    def test_clean_runs_only_the_denoise_stage(self):
+        import soundfile as sf
+        import numpy as np
+        src = self.tmp / "dataset_clean"
+        src.mkdir(parents=True)
+        t = np.arange(40000) / 40000.0
+        for i in range(2):
+            sf.write(str(src / f"sample_{i:03d}.wav"),
+                     (0.2 * np.sin(2 * np.pi * 220 * t)).astype("float32"), 40000)
+        out = self.tmp / "dataset_purified"
+        calls = []
+
+        def fake_stage(model, in_dir, out_dir, dev):
+            calls.append(model)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            for p in Path(in_dir).glob("*.wav"):
+                suffix = {"UVR-DeNoise": "_No Noise.wav"}.get(model, "_noreverb.wav")
+                sf.write(str(out_dir / (p.stem + suffix)), sf.read(str(p))[0], 40000)
+            return ""
+
+        saved = app._rvc_pymss_stage
+        app._rvc_pymss_stage = fake_stage
+        try:
+            job = {"id": "20260101_000001_dddddddd", "name": "x"}
+            rep = app._rvc_clean_dataset(src, out, "denoise", job)
+        finally:
+            app._rvc_pymss_stage = saved
+        self.assertEqual(calls, ["UVR-DeNoise"], f"只该跑降噪这一步，实际：{calls}")
+        self.assertEqual(rep.get("dereverb"), "（跳过）", "记录里不许出现 None")
+        self.assertEqual(len(list(out.glob("sample_*.wav"))), 2, "净化产物要落到 out_dir")

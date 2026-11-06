@@ -855,8 +855,8 @@ We will sing beyond the night</textarea>
       <div>
         <div class="sec"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4h12M2 8h8M2 12h10"/></svg>效果与净化</div>
         <div class="pgrid">
-          <div><label for="rvcIndexRate">音色检索强度</label><input id="rvcIndexRate" type="number" step="0.05" value="0.5" min="0" max="1" /></div>
-          <div><label for="rvcProtect">protect（原唱细节保留）</label><input id="rvcProtect" type="number" step="0.01" value="0.33" min="0" max="0.5" /></div>
+          <div><label for="rvcIndexRate">音色检索强度</label><input id="rvcIndexRate" type="number" step="0.05" value="0.35" min="0" max="1" /></div>
+          <div><label for="rvcProtect">protect（原唱细节保留）</label><input id="rvcProtect" type="number" step="0.01" value="0.45" min="0" max="0.5" /></div>
           <div><label for="rvcRms">音量跟随原唱</label><input id="rvcRms" type="number" step="0.05" value="0.25" min="0" max="1" /></div>
           <div><label for="rvcFilter">音高平滑半径</label>
             <select id="rvcFilter">
@@ -888,8 +888,8 @@ We will sing beyond the night</textarea>
           </div>
           <div style="grid-column: 1 / -1;">
             <label for="rvcHarmony" class="check">
-              <input id="rvcHarmony" type="checkbox" />
-              <span>分离后再去和声（HP5 只留主唱；副歌有叠唱/和声时能减少高音电音，多约 1 分钟）</span>
+              <input id="rvcHarmony" type="checkbox" checked />
+              <span>分离后再去和声（HP5 只留主唱；**单主唱的歌**建议开——实测咬字 +16%、音高抖动 −19%；<b>对唱/男女合唱请关掉</b>：它会把另一方主唱当伴唱削掉，反而产生电音。多约 1 分钟）</span>
             </label>
           </div>
           <div style="grid-column: 1 / -1;">
@@ -957,9 +957,10 @@ We will sing beyond the night</textarea>
         <div style="margin-top:10px;">
           <label for="rvcTrainClean">素材净化（在分离之后、切片之前：去混响 → 轻降噪，官方 PyMSS 净化模型；原始素材原样留档，随时能前后对比）</label>
           <select id="rvcTrainClean">
-            <option value="light" selected>轻（推荐：保守处理，去混响 + 轻降噪）</option>
+            <option value="denoise" selected>强降噪（推荐：上传整首歌自动分离时用；只做完整版降噪，实测能把训练素材高频噪声降 11%）</option>
+            <option value="light">轻（保守：去混响 + 轻降噪；素材本来很干净时用）</option>
             <option value="off">不净化（素材是棚录干声）</option>
-            <option value="medium">中（混响/噪声很重时；模型更大、更耗时）</option>
+            <option value="medium">中（混响很重时；还要多跑一遍去混响，很慢）</option>
           </select>
         </div>
         <div class="hint-xs">🎤 怎么录音：手机自带的录音机即可（m4a 能直接用）——安静房间（关窗、关风扇空调）、离麦 20-30cm 正常说话或唱歌，录 4-6 段每段 1-2 分钟；不要加伴奏、混响、变声特效，不要背景音乐。唱歌音色选唱段、说话音色选说话，或两者混录。手机录的先传到电脑再选文件。</div>

@@ -5126,7 +5126,7 @@ function renderRvcTrainList() {
     // 净化留痕（评审 A1）：跑了哪两个模型、几个文件、有没有回退——原始与净化后
     // 两个目录都写进悬停提示，A/B 对比不用猜路径
     const cleanInfo = j.clean
-      ? `🧹 已净化（${j.clean.label}档：去混响 → 降噪）· ${j.clean.files} 个文件 · 完整净化 ${j.clean.fully_cleaned}${j.clean.carried ? " · " + j.clean.carried + " 次回退用净化前版本" : ""}${j.clean.sec ? " · " + (j.clean.sec > 90 ? Math.round(j.clean.sec / 60) + "分" : j.clean.sec + "s") : ""}`
+      ? `🧹 已净化（${j.clean.label}档：${j.clean.dereverb && j.clean.dereverb !== "（跳过）" ? "去混响 → " : ""}降噪）· ${j.clean.files} 个文件 · 完整净化 ${j.clean.fully_cleaned}${j.clean.carried ? " · " + j.clean.carried + " 次回退用净化前版本" : ""}${j.clean.sec ? " · " + (j.clean.sec > 90 ? Math.round(j.clean.sec / 60) + "分" : j.clean.sec + "s") : ""}`
       : "";
     // 长跑守卫留痕（v1.6.0）：中断过几次、有没有自己续跑回来、开训前让没让显存、
     // 当时显卡是什么状态。这些数字以前只在服务端的 job.json 里，页面上看不见，
@@ -5446,7 +5446,7 @@ function rvcCheckText(rep) {
   const pct = v => (v == null ? "?" : Math.round(v * 100) + "%");
   const sr = (rep.sample_rates || []).join("/") || "?";
   const ca = rep.clean_advice;
-  const caCn = { light: "轻", medium: "中", off: "不净化" }[(ca || {}).tier] || "?";
+  const caCn = { light: "轻", medium: "中", denoise: "强降噪", off: "不净化" }[(ca || {}).tier] || "?";
   let s = `样本 ${rep.files} 个 · 共 ${min.toFixed(1)} 分钟 · 采样率 ${sr} sr · `
         + `静音占 ${pct(rep.silence_ratio)} · 人声响度约 ${rep.voiced_dbfs == null ? "?" : rep.voiced_dbfs} dBFS · `
         + `底噪约 ${rep.noise_floor_dbfs == null ? "?" : rep.noise_floor_dbfs} dBFS · 爆音 ${pct(rep.clipped_ratio)}\n`
@@ -5495,7 +5495,7 @@ $("rvcTrainCheck").onclick = async () => {
     if (j.report.clean_advice && !$("rvcTrainClean").dataset.touched
         && $("rvcTrainClean").value !== j.report.clean_advice.tier) {
       $("rvcTrainClean").value = j.report.clean_advice.tier;
-      const t = { light: "轻", medium: "中", off: "不净化" }[j.report.clean_advice.tier];
+      const t = { light: "轻", medium: "中", denoise: "强降噪", off: "不净化" }[j.report.clean_advice.tier];
       toast(`体检按底噪把净化档位定为「${t}」`, "ok");
     }
     $("rvcTrainStatus").className = "status";
@@ -5537,7 +5537,7 @@ $("rvcTrainGo").onclick = async () => {
   $("rvcTrainStatus").textContent = ($("rvcTrainSep").checked
     ? "提交训练…（已勾选自动分离，训练前会先逐文件分离人声，耗时相应增加）"
     : "提交训练…") + ($("rvcTrainClean").value !== "off"
-    ? `（含「${{ light: "轻", medium: "中" }[$("rvcTrainClean").value]}」档净化）` : "")
+    ? `（含「${{ light: "轻", medium: "中", denoise: "强降噪" }[$("rvcTrainClean").value]}」档净化）` : "")
     + (reuse ? "（复用刚体检过的素材，不再重传）" : "");
   try {
     const r = await fetch("/api/rvc/train", { method: "POST", body: fd });
