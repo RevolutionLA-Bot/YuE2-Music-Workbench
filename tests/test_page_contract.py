@@ -200,8 +200,8 @@ class PageContract(unittest.TestCase):
     def test_about_has_author_and_repos(self):
         """关于页要有作者、邮箱与两个仓库地址。"""
         for s in ("刘昂", "liuang0307@foxmail.com",
-                  "https://github.com/RevolutionLA/YuE2-Music-Workbench",
-                  "https://github.com/RevolutionLA/awesome-YuE"):
+                  "https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench",
+                  "https://gitcode.com/LLLAAAAA/awesome-YuE"):
             self.assertIn(s, self.html, "关于页缺 %s" % s)
 
     def test_voice_library_is_rvc_only(self):

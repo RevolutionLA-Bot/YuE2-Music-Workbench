@@ -9,7 +9,7 @@
 _写词 + 写曲 + 演唱 + 逐字卡拉OK歌词，全流程在你自己的电脑上完成 —— 不上传、不排队、不花钱。_
 
 [![License: CC-BY-NC-4.0](https://img.shields.io/badge/License-CC--BY--NC--4.0-red.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
-[![Release](https://img.shields.io/github/v/tag/RevolutionLA/YuE2-Music-Workbench?label=version&color=blue)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/version-v10.30.0-blue)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078D6.svg?logo=windows11&logoColor=white)](#-三步开唱)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-%E2%9A%A1-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -18,9 +18,8 @@ _写词 + 写曲 + 演唱 + 逐字卡拉OK歌词，全流程在你自己的电�
 [![RVC](https://img.shields.io/badge/RVC-音色转换-FF6B9D.svg)](#-它能做什么)
 [![Forced Alignment](https://img.shields.io/badge/歌词-逐字强制对齐-FF9F43.svg)](#-它能做什么)
 [![Offline](https://img.shields.io/badge/100%25-本地运行-success.svg?logo=shield&logoColor=white)](#-常见问题)
-[![Stars](https://img.shields.io/github/stars/RevolutionLA/YuE2-Music-Workbench?style=social)](https://github.com/RevolutionLA/YuE2-Music-Workbench/stargazers)
-[![Forks](https://img.shields.io/github/forks/RevolutionLA/YuE2-Music-Workbench?style=social)](https://github.com/RevolutionLA/YuE2-Music-Workbench/network/members)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/RevolutionLA/YuE2-Music-Workbench/pulls)
+[![GitCode](https://img.shields.io/badge/GitCode-仓库-red?logo=gitcode)](https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench)
+[![Issues](https://img.shields.io/badge/Issues-欢迎反馈-brightgreen)](https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench/issues)
 
 **`YuE2 大模型`** · **`GGUF 量化`** · **`AI 翻唱`** · **`RVC 换声`** · **`逐字卡拉OK歌词`** · **`批量生成`** · **`断点续跑`** · **`大陆网络开箱即用`**
 
@@ -224,7 +223,7 @@ v10.12 起，**每个页面拿出来都能单独使用**。判据只有一条：
 
 ```bat
 :: 1. 下载本仓库（Green 一键解压也行）
-git clone https://github.com/RevolutionLA/YuE2-Music-Workbench.git
+git clone https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench.git
 
 :: 2. 双击「一键补齐运行件.bat」——它负责建 py312\、装依赖、下 audio.cpp 引擎、
 ::    写 cpp\server.json、下 GGUF 权重；每步幂等，中断了重跑就接着来

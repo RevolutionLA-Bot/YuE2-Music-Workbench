@@ -23,7 +23,7 @@ I've been working on this for a while and it's finally open-source: **YuE2 Music
 - 📦 Batch queue (queue dozens, walk away), task manager, watchdog self-healing
 - 🖥 VRAM-adaptive: GPU when it fits, CPU fallback (no NVIDIA GPU needed, just slower)
 
-Repo: https://github.com/RevolutionLA/YuE2-Music-Workbench
+Repo: https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench
 
 Requirements: Windows x64, 16GB+ RAM, 6GB+ VRAM recommended (CPU-only works). First run auto-downloads the ~2.7GB GGUF model.
 
@@ -41,7 +41,7 @@ If you're tired of burning credits and uploading your lyrics to the cloud: this 
 
 - No account, no credits, no uploads — works fully offline after model download
 - Windows one-click launcher, models auto-download (~2.7GB)
-- Open source: https://github.com/RevolutionLA/YuE2-Music-Workbench
+- Open source: https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench
 
 【附 1 段 30 秒试听或截图】
 
@@ -55,7 +55,7 @@ YuE2 Music Workbench — a full workstation GUI for YuE2 (GGUF local inference, 
 **正文：**
 Hi! Big fan of YuE/YuE2. I built an end-to-end workstation around it and wanted to share:
 
-**YuE2 Music Workbench** — https://github.com/RevolutionLA/YuE2-Music-Workbench
+**YuE2 Music Workbench** — https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench
 
 Key pieces that might interest this community:
 - **GGUF quantized local inference** of YuE2-3B via audio.cpp (CUDA + CPU fallback), ~2.7GB q4_k_m
@@ -70,7 +70,7 @@ Feedback and PRs welcome — and thank you for open-sourcing YuE! 🙏
 
 ## 四、YuE 官方 Discord（短消息版，音乐/AI 频道）
 
-> Hey everyone! I built a full workstation GUI around YuE2 — local GGUF inference, AI covers, RVC voice conversion, batch queue, and auto-synced LRC lyrics, all offline on Windows. Repo: https://github.com/RevolutionLA/YuE2-Music-Workbench — feedback welcome! 🎵
+> Hey everyone! I built a full workstation GUI around YuE2 — local GGUF inference, AI covers, RVC voice conversion, batch queue, and auto-synced LRC lyrics, all offline on Windows. Repo: https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench — feedback welcome! 🎵
 
 ---
 
@@ -82,7 +82,7 @@ Feedback and PRs welcome — and thank you for open-sourcing YuE! 🙏
 **正文：**
 折腾了几个月，把自己用的 AI 音乐工具链整合成了一个开箱即用的工作站，并已开源（当前版本见仓库 `CHANGELOG.md` 顶部条目）：
 
-仓库：https://github.com/RevolutionLA/YuE2-Music-Workbench
+仓库：https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench
 
 **能做什么（100% 本地，不上传）：**
 - 写歌：填风格+歌词 → 完整人声歌曲（基于 YuE2 大模型，GGUF 量化推理）

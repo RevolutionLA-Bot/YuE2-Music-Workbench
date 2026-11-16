@@ -11,7 +11,7 @@ _No cloud. No queue. No subscription. 100% offline._
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![CUDA](https://img.shields.io/badge/CUDA-GPU%2FCPU%20adaptive-76B900.svg?logo=nvidia&logoColor=white)](#-faq)
 [![Offline](https://img.shields.io/badge/100%25-Offline-success.svg?logo=shield&logoColor=white)](#-faq)
-[![Stars](https://img.shields.io/github/stars/RevolutionLA/YuE2-Music-Workbench?style=social)](https://github.com/RevolutionLA/YuE2-Music-Workbench/stargazers)
+[![GitCode](https://img.shields.io/badge/GitCode-repo-red?logo=gitcode)](https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench)
 
 **`YuE2`** · **`GGUF quantized`** · **`AI singing`** · **`RVC voice conversion`** · **`LRC lyrics`** · **`local Suno alternative`**
 
@@ -101,7 +101,7 @@ come to ⑨ when you want to tune the knobs yourself.
 
 ```bat
 :: 1. Clone the repo
-git clone https://github.com/RevolutionLA/YuE2-Music-Workbench.git
+git clone https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench.git
 
 :: 2. Double-click 一键补齐运行件.bat ("fill in the runtime pieces")
 ::    It creates py312\, installs deps, downloads the audio.cpp engine, writes cpp\server.json
