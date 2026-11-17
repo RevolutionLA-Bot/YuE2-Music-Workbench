@@ -1,3 +1,11 @@
+# ⚠️ 本工作流在 GitCode 上不会被触发
+#    仓库已迁到 GitCode（https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench），
+#    GitCode 不执行 .github/workflows/ 下的任何文件 —— 下面三道硬门禁（UI 同步 /
+#    app.py 止损 / 发布卫生）在平台上一条都没跑过。
+#    门禁本身没有失效，失效的只是「谁来自动跑」。
+#
+#    本地等价执行：bash scripts/check-all.sh
+#    依赖：pip install ruff pytest
 name: ci
 
 on:

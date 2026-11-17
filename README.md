@@ -377,6 +377,18 @@ py312\python.exe scripts\download_models.py --q8     :: q8_0（约4GB，质量�
   `print("模型下载完成 ✅")` 会 UnicodeEncodeError 退出非 0，启动脚本随即以为模型缺失、
   又想去重下 2.9GB。
 
+## ✅ 门禁怎么跑（GitCode 上不会自动跑）
+
+仓库已迁到 GitCode，平台不执行 `.github/workflows/`，原来那套 CI 不会自动触发了。
+三道硬门禁没有失效，只是需要手动跑一条命令：
+
+```bash
+bash scripts/check-all.sh      # 依赖：pip install ruff pytest
+```
+
+按顺序跑完 UI 源码同步（`build_ui --check`）、app.py 拆分止损门、发布卫生检查、
+ruff 语法级判红、ruff F 类报告；任一判红即以非零码退出。
+
 ## 🗂 版本与发版
 
 **版本号规则（v10 起，日期版）**：`主.日.序` —— 主版本固定 `10`，第二段是**发布当天的日**，
