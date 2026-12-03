@@ -27,6 +27,8 @@ _写词 + 写曲 + 演唱 + 逐字卡拉OK歌词，全流程在你自己的电�
 
 **⭐ 觉得有用就点个 Star —— 这是给独立开发者最好的鼓励！**
 
+<p align="center"><sub>同步维护于 <a href="https://gitcode.com/LLLAAAAA/YuE2-Music-Workbench">GitCode</a> 与 <a href="https://github.com/RevolutionLA-Bot/YuE2-Music-Workbench">GitHub</a>，两边内容保持一致</sub></p>
+
 </div>
 
 ---
